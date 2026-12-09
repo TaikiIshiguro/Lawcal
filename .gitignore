@@ -1,0 +1,8 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+# 開発時に作られる法令データ・ユーザーデータ
+data/
+# 元データ（大容量）
+all_xml.zip

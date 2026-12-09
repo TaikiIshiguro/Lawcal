@@ -1,0 +1,222 @@
+// 設定画面：表示設定、法令データの登録、バックアップと復元。
+
+import { listen } from "@tauri-apps/api/event";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { api, errorText, type ImportProgress, type Status } from "../api";
+import { confirmDialog, h, icon, toast } from "../lib/dom";
+import { ICONS } from "../lib/icons";
+import { changed, data, hasUserContent, replaceData, saveNow, type Theme } from "../store";
+
+/** 選べるフォント（Windows 11 に標準で入っているもの） */
+export const FONTS = [
+  { label: "BIZ UDPゴシック", value: "BIZ UDPGothic" },
+  { label: "BIZ UDゴシック", value: "BIZ UDGothic" },
+  { label: "BIZ UDP明朝", value: "BIZ UDPMincho Medium" },
+  { label: "BIZ UD明朝", value: "BIZ UDMincho Medium" },
+  { label: "游ゴシック", value: "Yu Gothic Medium" },
+  { label: "游明朝", value: "Yu Mincho" },
+  { label: "メイリオ", value: "Meiryo" },
+  { label: "UDデジタル教科書体", value: "UD Digi Kyokasho NP-R" },
+  { label: "Noto Sans JP（インストールされている場合）", value: "Noto Sans JP" },
+];
+const SIZES = [12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 28];
+const THEMES: { value: Theme; label: string }[] = [
+  { value: "light", label: "標準（白）" },
+  { value: "paper", label: "ペーパー風" },
+  { value: "dark", label: "ダークモード" },
+];
+
+/** 設定を画面全体に反映する */
+export function applySettings(): void {
+  const s = data.settings;
+  const root = document.documentElement;
+  root.style.setProperty("--law-font", `"${s.fontFamily}", "BIZ UDPGothic", "Yu Gothic", sans-serif`);
+  root.style.setProperty("--law-size", `${s.fontSize}px`);
+  root.dataset.theme = s.theme;
+  root.classList.toggle("gray-body", s.grayBody);
+}
+
+export function initSettings(
+  container: HTMLElement,
+  onDataImported: () => void,
+): { render(): void } {
+  // ---- 表示設定 ----
+  const font = h("select", { class: "select", "aria-label": "表示フォント" }, FONTS.map((f) => h("option", { value: f.value }, f.label)));
+  const size = h("select", { class: "select", "aria-label": "文字サイズ" }, SIZES.map((n) => h("option", { value: String(n) }, `${n}px`)));
+  const themeRadios = THEMES.map((t) => ({ t, input: h("input", { type: "radio", name: "theme", value: t.value }) }));
+  const gray = h("input", { type: "checkbox" });
+  const arabic = h("input", { type: "checkbox" });
+  const preview = h(
+    "div",
+    { class: "settings-preview law-body" },
+    h("div", { class: "article-caption" }, "（目的）"),
+    h("div", { class: "p-line" }, h("span", { class: "article-title" }, "第一条"), "　この法律は、表示の見本です。"),
+  );
+
+  const update = () => {
+    data.settings.fontFamily = font.value;
+    data.settings.fontSize = Number(size.value);
+    data.settings.theme = (themeRadios.find((r) => r.input.checked)?.t.value ?? "light") as Theme;
+    data.settings.grayBody = gray.checked;
+    data.settings.arabicNumbers = arabic.checked;
+    preview.querySelector(".article-title")!.textContent = arabic.checked ? "第1条" : "第一条";
+    changed("settings");
+  };
+  for (const el of [font, size, gray, arabic, ...themeRadios.map((r) => r.input)]) el.addEventListener("change", update);
+
+  // ---- 法令データ ----
+  const statusBox = h("div", { class: "data-status" });
+  const progressBar = h("progress", { class: "progress", max: "1", value: "0" });
+  const progressText = h("div", { class: "muted" });
+  const progressBox = h("div", { class: "progress-box" }, progressBar, progressText);
+  progressBox.hidden = true;
+  const importBtn = h("button", { class: "btn btn-primary" }, icon(ICONS.upload, 18), "Zipファイルを選択して登録");
+  let lastStatus: Status | null = null;
+
+  const refreshStatus = async () => {
+    try {
+      lastStatus = await api.getStatus();
+      const s = lastStatus;
+      statusBox.replaceChildren(
+        s.loaded
+          ? h("p", {}, `登録済み：${s.count.toLocaleString()}法令（登録日時 ${s.imported_at}）`)
+          : h("p", { class: "warn" }, s.error || "法令データが登録されていません。"),
+        h("p", { class: "muted small" }, `データの保存先：${s.data_dir}`),
+      );
+    } catch (e) {
+      statusBox.textContent = errorText(e);
+    }
+  };
+
+  importBtn.addEventListener("click", async () => {
+    const path = await open({
+      title: "e-Gov法令検索の「すべての法令データ（XMLのみ）」のZipファイルを選択",
+      filters: [{ name: "Zipファイル", extensions: ["zip"] }],
+      multiple: false,
+      directory: false,
+    });
+    if (!path || Array.isArray(path)) return;
+    if (lastStatus?.loaded && !(await confirmDialog("法令データの登録", "現在の法令データを、選択したデータで上書きします。よろしいですか？\n（ブックマーク・マーカー・メモ・履歴はそのまま残ります）", "上書きして登録"))) return;
+    importBtn.disabled = true;
+    progressBox.hidden = false;
+    progressBar.removeAttribute("value");
+    progressText.textContent = "準備しています…";
+    const unlisten = await listen<ImportProgress>("import-progress", (e) => {
+      const p = e.payload;
+      progressText.textContent = p.total ? `${p.message}（${p.done.toLocaleString()} / ${p.total.toLocaleString()}）` : p.message;
+      if (p.total) {
+        progressBar.max = p.total;
+        progressBar.value = p.done;
+      }
+    });
+    try {
+      const n = await api.importLaws(path);
+      toast(`${n.toLocaleString()}法令を登録しました`);
+      onDataImported();
+    } catch (e) {
+      toast(errorText(e), "error");
+    } finally {
+      unlisten();
+      importBtn.disabled = false;
+      progressBox.hidden = true;
+      refreshStatus();
+    }
+  });
+
+  // ---- バックアップ ----
+  const exportBtn = h("button", { class: "btn" }, icon(ICONS.download, 18), "バックアップを保存");
+  const restoreBtn = h("button", { class: "btn" }, icon(ICONS.upload, 18), "バックアップから復元");
+  exportBtn.addEventListener("click", async () => {
+    const d = new Date();
+    const name = `lawcal-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
+    const path = await save({ title: "バックアップの保存先", defaultPath: name, filters: [{ name: "Lawcal バックアップ", extensions: ["json"] }] });
+    if (!path) return;
+    try {
+      await saveNow();
+      await api.exportBackup(path, JSON.stringify(data, null, 1));
+      toast("バックアップを保存しました");
+    } catch (e) {
+      toast(errorText(e), "error");
+    }
+  });
+  restoreBtn.addEventListener("click", async () => {
+    const path = await open({ title: "バックアップファイルを選択", filters: [{ name: "Lawcal バックアップ", extensions: ["json"] }], multiple: false });
+    if (!path || Array.isArray(path)) return;
+    try {
+      const json = await api.readBackup(path);
+      if (
+        hasUserContent() &&
+        !(await confirmDialog(
+          "復元の確認",
+          "現在のブックマーク・マーカー・メモ・履歴・設定は、バックアップの内容で上書きされ、元に戻せません。\n復元してよろしいですか？",
+          "上書きして復元",
+          true,
+        ))
+      )
+        return;
+      replaceData(json);
+      await saveNow();
+      render();
+      toast("バックアップから復元しました");
+    } catch (e) {
+      toast(errorText(e), "error");
+    }
+  });
+
+  const section = (title: string, ...children: (Node | null)[]) =>
+    h("section", { class: "settings-section" }, h("h2", { class: "section-title" }, title), ...children);
+  const row = (label: string, control: Node) => h("label", { class: "settings-row" }, h("span", { class: "settings-label" }, label), control);
+
+  container.append(
+    h("div", { class: "view-header" }, h("h1", {}, "設定")),
+    h(
+      "div",
+      { class: "settings-view" },
+      section(
+        "表示",
+        row("表示フォント", font),
+        row("文字サイズ", size),
+        h("fieldset", { class: "settings-row" }, h("legend", { class: "settings-label" }, "背景色"), h("div", { class: "radio-row" }, themeRadios.map((r) => h("label", { class: "check" }, r.input, r.t.label)))),
+        h("label", { class: "check settings-check" }, gray, "本文（見出しを除く）をグレーで表示する"),
+        h("label", { class: "check settings-check" }, arabic, "条番号の漢数字を算用数字で表示する（例：第三十二条 → 第32条）"),
+        h("div", { class: "settings-label" }, "見本"),
+        preview,
+      ),
+      section(
+        "法令データの登録",
+        h(
+          "p",
+          { class: "muted" },
+          "e-Gov法令検索（https://laws.e-gov.go.jp/）の「法令データ一括ダウンロード」から入手した「すべての法令データ（XMLのみ）」のZipファイルを選択してください。登録済みのデータは上書きされます。",
+        ),
+        statusBox,
+        importBtn,
+        progressBox,
+      ),
+      section(
+        "バックアップと復元",
+        h("p", { class: "muted" }, "ブックマーク・マーカー・メモ・履歴・設定を1つのファイルに保存し、そのファイルから復元できます。"),
+        h("div", { class: "button-row" }, exportBtn, restoreBtn),
+      ),
+      section(
+        "このアプリについて",
+        h("p", {}, "Lawcal オフライン法令検索　バージョン 1.0.0"),
+        h("p", { class: "muted small" }, "すべての機能はオフラインで動作し、外部へのデータ送信は一切行いません。法令データの出典：e-Gov法令検索（デジタル庁）。本アプリの表示内容の正確性は保証されません。"),
+      ),
+    ),
+  );
+
+  function render(): void {
+    const s = data.settings;
+    font.value = s.fontFamily;
+    if (!font.value) font.value = FONTS[0].value;
+    size.value = String(s.fontSize);
+    themeRadios.forEach((r) => (r.input.checked = r.t.value === s.theme));
+    gray.checked = s.grayBody;
+    arabic.checked = s.arabicNumbers;
+    preview.querySelector(".article-title")!.textContent = s.arabicNumbers ? "第1条" : "第一条";
+  }
+  render();
+  refreshStatus();
+  return { render };
+}

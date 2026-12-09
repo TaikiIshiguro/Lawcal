@@ -1,0 +1,300 @@
+/* =========================================================
+   法令本文のスタイル
+   法令名・編・章・節は h1〜h4 相当、条見出し・条番号は太字
+   ========================================================= */
+
+.law-body {
+  font-family: var(--law-font);
+  font-size: var(--law-size);
+  line-height: 1.85;
+  color: var(--text);
+}
+
+.law-body-host > .law-body {
+  max-width: 54em;
+  margin: 0 auto;
+  padding: 24px 40px 160px;
+}
+
+/* 改正附則などの非表示 */
+.law-body .is-hidden {
+  display: none;
+}
+
+/* 表題部 */
+.law-head {
+  margin-bottom: 1.5em;
+}
+
+.law-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  align-items: center;
+  font-family: var(--ui-font);
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-bottom: 8px;
+}
+
+.law-title {
+  font-size: 1.75em;
+  line-height: 1.4;
+  margin: 0 0 0.2em;
+}
+
+.law-num {
+  color: var(--text-sub);
+}
+
+.enact-statement {
+  margin-top: 1em;
+  text-indent: 1em;
+}
+
+/* 区分 */
+.group {
+  margin-top: 1.5em;
+}
+
+/* 目次 */
+.toc {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.8em 1.2em;
+  font-size: 0.92em;
+}
+
+.toc-label {
+  font-weight: bold;
+}
+
+.toc-level-1 { padding-left: 1em; }
+.toc-level-2 { padding-left: 1em; }
+.toc-level-3 { padding-left: 2em; }
+.toc-level-4 { padding-left: 3em; }
+.toc-level-5 { padding-left: 4em; }
+
+/* 編・章・節・款・目（h2〜h6） */
+.division-title {
+  margin: 1.6em 0 0.6em;
+  line-height: 1.5;
+}
+
+h2.division-title { font-size: 1.5em; }
+h3.division-title { font-size: 1.3em; padding-left: 1em; }
+h4.division-title { font-size: 1.15em; padding-left: 2em; }
+h5.division-title { font-size: 1.05em; padding-left: 3em; }
+h6.division-title { font-size: 1em; padding-left: 4em; }
+
+/* 条 */
+.article {
+  margin: 0.9em 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 6em;
+}
+
+.article-caption {
+  font-weight: bold;
+  padding-left: 1em;
+}
+
+.article-title {
+  font-weight: bold;
+}
+
+.paragraph-caption {
+  font-weight: bold;
+  padding-left: 1em;
+}
+
+.paragraph-num {
+  font-weight: bold;
+}
+
+/* 項・号は2行目以降を字下げ（ぶら下げインデント） */
+.p-line {
+  padding-left: 1em;
+  text-indent: -1em;
+}
+
+.item > .p-line { padding-left: 2em; text-indent: -1em; }
+.item.level-1 > .p-line { padding-left: 3em; }
+.item.level-2 > .p-line { padding-left: 4em; }
+.item.level-3 > .p-line { padding-left: 5em; }
+.item.level-4 > .p-line { padding-left: 6em; }
+.item.level-5 > .p-line,
+.item.level-6 > .p-line,
+.item.level-7 > .p-line,
+.item.level-8 > .p-line,
+.item.level-9 > .p-line,
+.item.level-10 > .p-line { padding-left: 7em; }
+
+.item-title {
+  font-weight: normal;
+}
+
+/* 附則 */
+.suppl-label {
+  font-size: 1.3em;
+  margin: 1.8em 0 0.6em;
+  padding-left: 2em;
+}
+
+.suppl-extra {
+  font-size: 0.75em;
+  font-weight: normal;
+  color: var(--text-sub);
+}
+
+.suppl.amend .suppl-label {
+  font-size: 1.1em;
+}
+
+/* 別表・様式など */
+.appendix {
+  margin: 2em 0;
+}
+
+.appendix-title {
+  font-weight: bold;
+  font-size: 1.1em;
+  margin-bottom: 0.5em;
+}
+
+.related-article-num {
+  font-weight: normal;
+  margin-left: 0.5em;
+}
+
+.struct-title,
+.remarks-label {
+  font-weight: bold;
+}
+
+.table-struct,
+.style-struct,
+.format-struct,
+.note-struct,
+.fig-struct {
+  margin: 0.6em 0 0.6em 1em;
+  overflow-x: auto;
+}
+
+.law-table {
+  border-collapse: collapse;
+  margin: 0.4em 0;
+  font-size: 0.92em;
+  line-height: 1.6;
+}
+
+.law-table td,
+.law-table th {
+  border: 1px solid var(--text-sub);
+  padding: 0.3em 0.6em;
+  vertical-align: top;
+}
+
+.law-table .p-line,
+.law-table .item > .p-line {
+  padding-left: 0;
+  text-indent: 0;
+}
+
+.fig {
+  display: inline-block;
+  color: var(--text-sub);
+  border: 1px dashed var(--border);
+  padding: 0.1em 0.6em;
+  font-size: 0.9em;
+  font-family: var(--ui-font);
+}
+
+.quote-struct,
+.amend-provision,
+.new-provision {
+  margin: 0.4em 0 0.4em 1em;
+}
+
+.remarks {
+  margin: 0.4em 0 0.4em 1em;
+}
+
+.list,
+.sublist1,
+.sublist2,
+.sublist3 {
+  padding-left: 1em;
+}
+
+.preamble .p-line {
+  text-indent: 1em;
+  padding-left: 0;
+}
+
+.line {
+  text-decoration: underline;
+}
+
+ruby rt {
+  font-size: 0.5em;
+}
+
+/* 「本文（見出しを除く）をグレーで表示」 */
+.gray-body .law-body {
+  color: var(--text-gray);
+}
+
+.gray-body .law-body .law-title,
+.gray-body .law-body .division-title,
+.gray-body .law-body .suppl-label,
+.gray-body .law-body .article-caption,
+.gray-body .law-body .article-title,
+.gray-body .law-body .paragraph-caption,
+.gray-body .law-body .appendix-title,
+.gray-body .law-body .toc-label {
+  color: var(--text);
+}
+
+/* メモのアイコン */
+.memo-pin {
+  display: inline-grid;
+  place-items: center;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: text-top;
+  margin: 0 1px;
+  border-radius: 4px;
+  background: var(--primary);
+  color: var(--on-primary);
+  cursor: pointer;
+  text-indent: 0;
+}
+
+/* ---------- マーカー・検索語の色（CSS Custom Highlight API） ---------- */
+
+::highlight(hl-yellow) { background-color: rgba(255, 234, 0, 0.55); }
+::highlight(hl-green) { background-color: rgba(80, 210, 100, 0.4); }
+::highlight(hl-blue) { background-color: rgba(90, 150, 255, 0.4); }
+::highlight(hl-pink) { background-color: rgba(255, 100, 160, 0.38); }
+::highlight(hl-orange) { background-color: rgba(255, 150, 30, 0.45); }
+
+::highlight(find) {
+  background-color: rgba(255, 200, 0, 0.7);
+  color: #000;
+}
+
+::highlight(find-current) {
+  background-color: #ff8800;
+  color: #000;
+}
+
+::highlight(flash) {
+  background-color: rgba(0, 23, 193, 0.3);
+}
+
+:root[data-theme="dark"] ::highlight(hl-yellow) { background-color: rgba(255, 220, 0, 0.35); }
+:root[data-theme="dark"] ::highlight(hl-green) { background-color: rgba(80, 210, 100, 0.32); }
+:root[data-theme="dark"] ::highlight(hl-blue) { background-color: rgba(90, 150, 255, 0.38); }
+:root[data-theme="dark"] ::highlight(hl-pink) { background-color: rgba(255, 100, 160, 0.32); }
+:root[data-theme="dark"] ::highlight(hl-orange) { background-color: rgba(255, 150, 30, 0.35); }
