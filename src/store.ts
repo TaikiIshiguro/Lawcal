@@ -14,8 +14,10 @@ export interface Settings {
   theme: Theme;
   /** 本文中のカッコ書き（（…））を薄く表示 */
   dimParens: boolean;
-  /** 条番号の漢数字を算用数字で表示 */
+  /** 条番号・編章節などの番号と、本文中の「第〇条」等の参照を算用数字で表示 */
   arabicNumbers: boolean;
+  /** アウトラインの幅（px） */
+  outlineWidth: number;
 }
 
 /** ブックマークのフォルダ */
@@ -84,11 +86,12 @@ export interface UserData {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  fontFamily: "BIZ UDPGothic",
+  fontFamily: "Noto Sans JP",
   fontSize: 16,
   theme: "light",
   dimParens: false,
   arabicNumbers: false,
+  outlineWidth: 280,
 };
 
 const HISTORY_LIMIT = 200;

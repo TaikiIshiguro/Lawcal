@@ -2,23 +2,11 @@
 
 import { listen } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { api, errorText, type ImportProgress, type Status } from "../api";
+import { api, errorText, type FontInfo, type ImportProgress, type Status } from "../api";
 import { confirmDialog, h, icon, toast } from "../lib/dom";
 import { ICONS } from "../lib/icons";
 import { changed, data, hasUserContent, replaceData, saveNow, type Theme } from "../store";
 
-/** 選べるフォント（Windows 11 に標準で入っているもの） */
-export const FONTS = [
-  { label: "BIZ UDPゴシック", value: "BIZ UDPGothic" },
-  { label: "BIZ UDゴシック", value: "BIZ UDGothic" },
-  { label: "BIZ UDP明朝", value: "BIZ UDPMincho Medium" },
-  { label: "BIZ UD明朝", value: "BIZ UDMincho Medium" },
-  { label: "游ゴシック", value: "Yu Gothic Medium" },
-  { label: "游明朝", value: "Yu Mincho" },
-  { label: "メイリオ", value: "Meiryo" },
-  { label: "UDデジタル教科書体", value: "UD Digi Kyokasho NP-R" },
-  { label: "Noto Sans JP（インストールされている場合）", value: "Noto Sans JP" },
-];
 const SIZES = [12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 28];
 const THEMES: { value: Theme; label: string }[] = [
   { value: "light", label: "標準（白）" },
@@ -30,10 +18,11 @@ const THEMES: { value: Theme; label: string }[] = [
 export function applySettings(): void {
   const s = data.settings;
   const root = document.documentElement;
-  root.style.setProperty("--law-font", `"${s.fontFamily}", "BIZ UDPGothic", "Yu Gothic", sans-serif`);
+  root.style.setProperty("--law-font", `"${s.fontFamily}", "Noto Sans JP", "BIZ UDPGothic", "Yu Gothic", sans-serif`);
   root.style.setProperty("--law-size", `${s.fontSize}px`);
   root.dataset.theme = s.theme;
   root.classList.toggle("dim-parens", s.dimParens);
+  root.style.setProperty("--outline-width", `${s.outlineWidth}px`);
 }
 
 export function initSettings(
@@ -41,7 +30,25 @@ export function initSettings(
   onDataImported: () => void,
 ): { render(): void } {
   // ---- 表示設定 ----
-  const font = h("select", { class: "select", "aria-label": "表示フォント" }, FONTS.map((f) => h("option", { value: f.value }, f.label)));
+  // 表示フォント：端末にインストールされている日本語フォントをすべて選択肢にする
+  const font = h("select", { class: "select", "aria-label": "表示フォント" });
+  let fontList: FontInfo[] = [];
+  const fillFonts = (fonts: FontInfo[]) => {
+    fontList = fonts;
+    const current = data.settings.fontFamily;
+    const options = fonts.map((f) => h("option", { value: f.family }, f.label));
+    // 選択中のフォントが端末に無い場合も、設定値は残しておく
+    if (!fonts.some((f) => f.family === current)) {
+      options.unshift(h("option", { value: current }, `${current}（この端末にはありません）`));
+    }
+    font.replaceChildren(...options);
+    font.value = current;
+  };
+  fillFonts([{ family: data.settings.fontFamily, label: data.settings.fontFamily }]);
+  api
+    .listFonts()
+    .then(fillFonts)
+    .catch((e) => toast(errorText(e), "error"));
   const size = h("select", { class: "select", "aria-label": "文字サイズ" }, SIZES.map((n) => h("option", { value: String(n) }, `${n}px`)));
   const themeRadios = THEMES.map((t) => ({ t, input: h("input", { type: "radio", name: "theme", value: t.value }) }));
   const dimParens = h("input", { type: "checkbox" });
@@ -185,7 +192,7 @@ export function initSettings(
         row("文字サイズ", size),
         h("fieldset", { class: "settings-row" }, h("legend", { class: "settings-label" }, "背景色"), h("div", { class: "radio-row" }, themeRadios.map((r) => h("label", { class: "check" }, r.input, r.t.label)))),
         h("label", { class: "check settings-check" }, dimParens, "本文中のカッコ書き（（…）の部分）を薄く表示して読みやすくする"),
-        h("label", { class: "check settings-check" }, arabic, "条番号の漢数字を算用数字で表示する（例：第三十二条 → 第32条）"),
+        h("label", { class: "check settings-check" }, arabic, "条番号・編章節などの番号と、本文中の「第〇条」などを算用数字で表示する（例：第三十二条 → 第32条、第一章 → 第1章）"),
         h("div", { class: "settings-label" }, "見本"),
         preview,
       ),
@@ -215,8 +222,7 @@ export function initSettings(
 
   function render(): void {
     const s = data.settings;
-    font.value = s.fontFamily;
-    if (!font.value) font.value = FONTS[0].value;
+    fillFonts(fontList);
     size.value = String(s.fontSize);
     themeRadios.forEach((r) => (r.input.checked = r.t.value === s.theme));
     dimParens.checked = s.dimParens;

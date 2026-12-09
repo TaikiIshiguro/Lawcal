@@ -26,6 +26,8 @@ memmap2 = "0.9"
 rfd = { version = "0.18", default-features = false }
 webview2-com = "0.39"
 windows-core = "0.62"
+# 日本語フォントの一覧取得（DirectWrite）。tauri が使う版と同じものを使う
+windows = { version = "0.62", features = ["Win32_Graphics_DirectWrite"] }
 
 [profile.release]
 codegen-units = 1

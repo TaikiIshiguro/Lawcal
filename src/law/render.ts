@@ -7,7 +7,7 @@
 // - 画面用に追加した文字（附則の改正法令番号など）には data-skip を付け、マーカーの文字数に含めない。
 // - 条番号には data-o（元の漢数字）と data-a（算用数字）を持たせ、設定で切り替えられるようにする。
 
-import { toArabic } from "../lib/kansuji";
+import { REF_IN_TEXT, REF_IN_TITLE, refsToArabic, toArabic } from "../lib/kansuji";
 
 /** アウトライン（目次）の1項目 */
 export interface OutlineNode {
@@ -150,6 +150,7 @@ class Renderer {
         const e = span("sentence");
         this.children(el, e, ctx);
         markParens(e);
+        markKansuji(e, REF_IN_TEXT); // 本文中の「第七条」などの参照
         return e;
       }
       case "Column": {
@@ -231,9 +232,10 @@ class Renderer {
     const heading = document.createElement(def.heading);
     heading.className = "division-title";
     if (titleEl) this.children(titleEl, heading, ctx);
+    markKansuji(heading, REF_IN_TITLE); // 「第一章」→「第1章」に切り替えられるようにする
     box.appendChild(heading);
     const label = text(titleEl);
-    const node: OutlineNode = { id, label, labelArabic: label, kind: def.kind, children: [] };
+    const node: OutlineNode = { id, label, labelArabic: refsToArabic(label), kind: def.kind, children: [] };
     ctx.outline.push(node);
     this.children(el, box, { ...ctx, outline: node.children }, new Set([def.title]));
     return box;
@@ -257,7 +259,7 @@ class Renderer {
     ctx.outline.push({
       id,
       label: label + caption,
-      labelArabic: toArabic(label) + caption,
+      labelArabic: refsToArabic(label) + caption,
       kind: "article",
       children: [],
     });
@@ -346,9 +348,10 @@ class Renderer {
       this.children(related, r, ctx);
       head.append(r);
     }
+    markKansuji(head, REF_IN_TITLE); // 「（第三条関係）」など
     if (titleEl || related) box.appendChild(head);
     const label = (text(titleEl) || tagLabel(el.tagName)) + (related ? text(related) : "");
-    ctx.outline.push({ id, label, labelArabic: label, kind: "appdx", children: [] });
+    ctx.outline.push({ id, label, labelArabic: refsToArabic(label), kind: "appdx", children: [] });
     this.children(el, box, ctx, new Set([titleTag, "RelatedArticleNum"]));
     return box;
   }
@@ -437,6 +440,7 @@ class Renderer {
       }
     };
     walk(el, box);
+    markKansuji(box, REF_IN_TITLE); // 目次の「第一章」「（第一条―第三条）」
     return box;
   }
 }
@@ -586,6 +590,38 @@ function markParens(sentence: HTMLElement): void {
     }
   };
   walk(sentence);
+}
+
+/**
+ * root 内のテキストから正規表現 re に一致する部分（「第七条」など）を探し、
+ * 漢数字/算用数字を切り替えられる要素（data-o / data-a 付きの span）で囲む。
+ * 表示は applyArabic で切り替える。マーカー等の文字数は元の漢数字で数えるので位置はずれない。
+ */
+function markKansuji(root: HTMLElement, re: RegExp): void {
+  const walk = (parent: Node) => {
+    for (const node of Array.from(parent.childNodes)) {
+      if (node instanceof HTMLElement) {
+        if (node.tagName === "RT" || node.dataset.o !== undefined) continue;
+        walk(node);
+        continue;
+      }
+      if (node.nodeType !== Node.TEXT_NODE) continue;
+      const text = (node as Text).data;
+      if (!text.includes("第")) continue;
+      re.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      for (const m of text.matchAll(re)) {
+        if (m.index! > last) frag.append(text.slice(last, m.index));
+        frag.append(numberSpan("num-ref", m[0]));
+        last = m.index! + m[0].length;
+      }
+      if (last === 0) continue; // 一致なし
+      if (last < text.length) frag.append(text.slice(last));
+      node.parentNode!.replaceChild(frag, node);
+    }
+  };
+  walk(root);
 }
 
 /** 条番号など、漢数字/算用数字を切り替えられる表示 */

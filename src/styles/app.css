@@ -44,8 +44,8 @@
   --rail-bg: #ffffff;
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
 
-  --ui-font: "BIZ UDPGothic", "Yu Gothic UI", "Meiryo UI", sans-serif;
-  --law-font: "BIZ UDPGothic", sans-serif;
+  --ui-font: "Noto Sans JP", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo UI", sans-serif;
+  --law-font: "Noto Sans JP", "BIZ UDPGothic", sans-serif;
   --law-size: 16px;
   --radius: 8px;
   color-scheme: light;
@@ -1163,17 +1163,36 @@ fieldset.settings-row {
 }
 
 .law-outline {
-  width: 280px;
+  width: var(--outline-width, 280px);
   flex: none;
   overflow: auto;
-  border-right: 1px solid var(--border);
   background: var(--surface-2);
   font-size: 13px;
   padding-bottom: 24px;
 }
 
-.outline-collapsed .law-outline {
+.outline-collapsed .law-outline,
+.outline-collapsed .law-splitter {
   display: none;
+}
+
+/* アウトラインと本文の境目（ドラッグで幅を変更） */
+.law-splitter {
+  flex: none;
+  width: 6px;
+  margin-right: -3px;
+  cursor: col-resize;
+  border-left: 1px solid var(--border);
+  position: relative;
+  z-index: 2;
+  touch-action: none;
+}
+
+.law-splitter:hover,
+.law-splitter.dragging {
+  background: var(--primary);
+  border-left-color: var(--primary);
+  opacity: 0.6;
 }
 
 .law-outline-head,

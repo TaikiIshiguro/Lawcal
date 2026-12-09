@@ -1,9 +1,11 @@
 //! Lawcal のバックエンド（Rust）。画面（TypeScript）から呼び出される処理をまとめている。
 //!
+//! - fonts.rs   … 日本語フォントの一覧
 //! - import.rs  … 法令データ（Zip）の取り込み
 //! - search.rs  … 法令名・本文の検索
 //! - storage.rs … データの保存場所と読み書き
 
+mod fonts;
 mod import;
 mod search;
 mod storage;
@@ -129,6 +131,12 @@ async fn get_law_xml(state: State<'_, AppState>, key: String) -> Result<String, 
     blocking(move || ix.read_xml(&key)).await
 }
 
+/// 端末にインストールされている日本語フォントの一覧
+#[tauri::command]
+async fn list_fonts() -> Result<Vec<fonts::FontInfo>, String> {
+    blocking(fonts::japanese_fonts).await
+}
+
 #[tauri::command]
 async fn load_userdata() -> Result<String, String> {
     storage::load_userdata()
@@ -159,6 +167,7 @@ pub fn run() {
             search_laws,
             get_law,
             get_law_xml,
+            list_fonts,
             load_userdata,
             save_userdata,
             export_backup,

@@ -60,6 +60,12 @@ export interface SearchResult {
   elapsed_ms: number;
 }
 
+/** 端末の日本語フォント（family は CSS 用の名前、label は表示名） */
+export interface FontInfo {
+  family: string;
+  label: string;
+}
+
 export interface ImportProgress {
   message: string;
   done: number;
@@ -75,6 +81,7 @@ export const api = {
   search: (query: SearchQuery) => invoke<SearchResult>("search_laws", { query }),
   getLaw: (id: string) => invoke<LawMeta>("get_law", { id }),
   getLawXml: (key: string) => invoke<string>("get_law_xml", { key }),
+  listFonts: () => invoke<FontInfo[]>("list_fonts"),
   loadUserdata: () => invoke<string>("load_userdata"),
   saveUserdata: (json: string) => invoke<void>("save_userdata", { json }),
   exportBackup: (path: string, json: string) => invoke<void>("export_backup", { path, json }),

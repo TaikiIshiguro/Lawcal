@@ -4,15 +4,35 @@
 const s = (d: string) =>
   `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
 
+/**
+ * 歯車（設定）アイコンの形を計算で作る。中心 (12,12) に対して上下左右対称になる。
+ * 歯 8 枚：歯先の半径 9.5、歯の根元の半径 7、中央の穴の半径 3
+ */
+function gearPath(): string {
+  const cx = 12, cy = 12, teeth = 8, rOut = 9.5, rIn = 7, hole = 3;
+  const tip = 0.2; // 歯先の半分の角度（ラジアン）
+  const base = 0.3; // 歯の根元の半分の角度
+  const pt = (r: number, a: number) => `${(cx + r * Math.sin(a)).toFixed(2)} ${(cy - r * Math.cos(a)).toFixed(2)}`;
+  let d = "";
+  for (let i = 0; i < teeth; i++) {
+    const a = (i * 2 * Math.PI) / teeth;
+    d += `${i === 0 ? "M" : "L"}${pt(rIn, a - base)}L${pt(rOut, a - tip)}L${pt(rOut, a + tip)}L${pt(rIn, a + base)}`;
+    // 次の歯までは根元の円に沿って進む
+    const next = ((i + 1) * 2 * Math.PI) / teeth;
+    d += `A${rIn} ${rIn} 0 0 1 ${pt(rIn, next - base)}`;
+  }
+  d += "Z";
+  d += `M${cx} ${cy - hole}a${hole} ${hole} 0 1 1 0 ${hole * 2}a${hole} ${hole} 0 1 1 0 -${hole * 2}z`;
+  return d;
+}
+
 export const ICONS = {
   search: s("M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13zM15.5 15.5L20 20"),
   bookmark: s("M6 3.5h12v17l-6-4.5l-6 4.5z"),
   bookmarkAdd: s("M6 3.5h12v17l-6-4.5l-6 4.5zM12 7v6M9 10h6"),
   view: s("M5 3.5h10l4 4v13H5zM15 3.5v4h4M8 11h8M8 14.5h8M8 18h5"),
   history: s("M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4M12 7.5V12l3 2"),
-  settings: s(
-    "M12 9a3 3 0 1 1 0 6a3 3 0 0 1 0-6zM19.4 13.5l1.6 1.2l-2 3.4l-1.9-.7a7 7 0 0 1-2 1.2l-.3 2h-3.9l-.3-2a7 7 0 0 1-2-1.2l-1.9.7l-2-3.4l1.6-1.2a7 7 0 0 1 0-3l-1.6-1.2l2-3.4l1.9.7a7 7 0 0 1 2-1.2l.3-2h3.9l.3 2a7 7 0 0 1 2 1.2l1.9-.7l2 3.4l-1.6 1.2a7 7 0 0 1 0 3z",
-  ),
+  settings: s(gearPath()),
   folder: s("M3.5 6.5h6l2 2h9v10h-17z"),
   folderAdd: s("M3.5 6.5h6l2 2h9v10h-17zM12 11v5M9.5 13.5h5"),
   law: s("M6 3.5h12v17H6zM9 8h6M9 11.5h6M9 15h4"),

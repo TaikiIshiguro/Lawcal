@@ -11,6 +11,7 @@ import {
   addFolder,
   addHistory,
   allFolders,
+  changed,
   data,
   isBookmarked,
   type BookmarkFolder,
@@ -75,7 +76,7 @@ export class LawTab {
         h("button", { class: "icon-btn", title: "マーカー・メモの一覧", "aria-label": "マーカー・メモの一覧", onclick: () => this.toggleSide() }, icon(ICONS.marker)),
         this.bookmarkBtn,
       ),
-      h("div", { class: "law-main" }, this.outlineHost, h("div", { class: "law-center" }, this.findbar.el, this.scroll), this.sidePanel),
+      h("div", { class: "law-main" }, this.outlineHost, outlineSplitter(this.outlineHost), h("div", { class: "law-center" }, this.findbar.el, this.scroll), this.sidePanel),
     );
     this.updateBookmarkButton();
   }
@@ -286,6 +287,59 @@ export class LawTab {
   dispose(): void {
     forgetTab(this.id);
   }
+}
+
+/** アウトラインの幅の範囲（px） */
+const OUTLINE_MIN = 160;
+const OUTLINE_MAX = 640;
+export const OUTLINE_DEFAULT = 280;
+
+/**
+ * アウトラインと本文の境目。ドラッグで幅を変えられる（ダブルクリックで元の幅に戻す）。
+ * 幅は設定として保存し、すべてのタブで共通にする。
+ */
+function outlineSplitter(outline: HTMLElement): HTMLElement {
+  const bar = h("div", {
+    class: "law-splitter",
+    role: "separator",
+    "aria-orientation": "vertical",
+    "aria-label": "アウトラインの幅（ドラッグで変更、ダブルクリックで元に戻す）",
+    title: "ドラッグで幅を変更（ダブルクリックで元に戻す）",
+    tabindex: "0",
+  });
+  const setWidth = (w: number, save: boolean) => {
+    const max = Math.min(OUTLINE_MAX, window.innerWidth * 0.6);
+    const width = Math.round(Math.max(OUTLINE_MIN, Math.min(max, w)));
+    document.documentElement.style.setProperty("--outline-width", `${width}px`);
+    if (save) {
+      data.settings.outlineWidth = width;
+      changed("settings");
+    }
+  };
+  bar.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    bar.setPointerCapture(e.pointerId);
+    bar.classList.add("dragging");
+    const left = outline.getBoundingClientRect().left;
+    const move = (ev: PointerEvent) => setWidth(ev.clientX - left, false);
+    const up = (ev: PointerEvent) => {
+      bar.removeEventListener("pointermove", move);
+      bar.removeEventListener("pointerup", up);
+      bar.classList.remove("dragging");
+      setWidth(ev.clientX - left, true);
+    };
+    bar.addEventListener("pointermove", move);
+    bar.addEventListener("pointerup", up);
+  });
+  bar.addEventListener("dblclick", () => setWidth(OUTLINE_DEFAULT, true));
+  // キーボードでも調整できるようにする（← →）
+  bar.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      setWidth(outline.offsetWidth + (e.key === "ArrowLeft" ? -16 : 16), true);
+    }
+  });
+  return bar;
 }
 
 /** フォルダを選んでブックマークに追加する */
