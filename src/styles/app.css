@@ -1148,12 +1148,18 @@ fieldset.settings-row {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 4em;
 }
 
+/* 幅が狭いときは法令番号から先に縮める（法令名を残す） */
 .law-toolbar-num {
   color: var(--text-sub);
   font-size: 12px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex-shrink: 100;
 }
 
 .law-main {
