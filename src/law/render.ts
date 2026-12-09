@@ -149,6 +149,7 @@ class Renderer {
       case "Sentence": {
         const e = span("sentence");
         this.children(el, e, ctx);
+        markParens(e);
         return e;
       }
       case "Column": {
@@ -533,6 +534,58 @@ function span(cls: string, content?: string): HTMLElement {
   e.className = cls;
   if (content) e.textContent = content;
   return e;
+}
+
+/**
+ * 文中のカッコ書き（「（」から対応する「）」まで。入れ子も含む）を <span class="paren"> で囲む。
+ * 設定「本文中のカッコ書きを薄く表示する」で、この部分の文字色を薄くする。
+ * 文字は増減しないので、マーカーの文字位置には影響しない。
+ */
+function markParens(sentence: HTMLElement): void {
+  let depth = 0;
+  const walk = (parent: Node) => {
+    for (const node of Array.from(parent.childNodes)) {
+      if (node instanceof HTMLElement) {
+        // ルビの読みと、処理済みの部分（入れ子の文など）は対象外
+        if (node.tagName === "RT" || node.classList.contains("paren") || node.classList.contains("sentence")) continue;
+        walk(node);
+        continue;
+      }
+      if (node.nodeType !== Node.TEXT_NODE) continue;
+      const text = (node as Text).data;
+      if (depth === 0 && !/[（(]/.test(text)) continue;
+      // カッコの内側かどうかで文字列を区切り、内側を span で囲む
+      const frag = document.createDocumentFragment();
+      let buf = "";
+      let inParen = depth > 0;
+      const flush = () => {
+        if (buf) frag.append(inParen ? span("paren", buf) : document.createTextNode(buf));
+        buf = "";
+      };
+      for (const ch of text) {
+        if (ch === "（" || ch === "(") {
+          if (depth === 0) {
+            flush();
+            inParen = true;
+          }
+          depth++;
+          buf += ch;
+        } else if ((ch === "）" || ch === ")") && depth > 0) {
+          buf += ch;
+          depth--;
+          if (depth === 0) {
+            flush();
+            inParen = false;
+          }
+        } else {
+          buf += ch;
+        }
+      }
+      flush();
+      node.parentNode!.replaceChild(frag, node);
+    }
+  };
+  walk(sentence);
 }
 
 /** 条番号など、漢数字/算用数字を切り替えられる表示 */

@@ -240,20 +240,9 @@ ruby rt {
   font-size: 0.5em;
 }
 
-/* 「本文（見出しを除く）をグレーで表示」 */
-.gray-body .law-body {
+/* 「本文中のカッコ書きを薄く表示」：（…）の部分の文字色を薄くする */
+.dim-parens .law-body .paren {
   color: var(--text-gray);
-}
-
-.gray-body .law-body .law-title,
-.gray-body .law-body .division-title,
-.gray-body .law-body .suppl-label,
-.gray-body .law-body .article-caption,
-.gray-body .law-body .article-title,
-.gray-body .law-body .paragraph-caption,
-.gray-body .law-body .appendix-title,
-.gray-body .law-body .toc-label {
-  color: var(--text);
 }
 
 /* メモのアイコン */

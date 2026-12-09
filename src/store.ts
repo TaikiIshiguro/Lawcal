@@ -12,8 +12,8 @@ export interface Settings {
   /** 本文の文字サイズ（px） */
   fontSize: number;
   theme: Theme;
-  /** 本文（見出しを除く）をグレーで表示 */
-  grayBody: boolean;
+  /** 本文中のカッコ書き（（…））を薄く表示 */
+  dimParens: boolean;
   /** 条番号の漢数字を算用数字で表示 */
   arabicNumbers: boolean;
 }
@@ -87,7 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: "BIZ UDPGothic",
   fontSize: 16,
   theme: "light",
-  grayBody: false,
+  dimParens: false,
   arabicNumbers: false,
 };
 
@@ -111,6 +111,8 @@ function normalize(raw: unknown): UserData {
   if (!raw || typeof raw !== "object") return d;
   const r = raw as Partial<UserData>;
   d.settings = { ...DEFAULT_SETTINGS, ...(r.settings ?? {}) };
+  // 旧版の設定項目（本文全体のグレー表示）は廃止したので取り除く
+  delete (d.settings as Partial<Settings> & { grayBody?: boolean }).grayBody;
   if (r.bookmarks?.type === "folder") d.bookmarks = r.bookmarks;
   d.highlights = r.highlights ?? {};
   d.highlightLawNames = r.highlightLawNames ?? {};

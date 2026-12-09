@@ -33,7 +33,7 @@ export function applySettings(): void {
   root.style.setProperty("--law-font", `"${s.fontFamily}", "BIZ UDPGothic", "Yu Gothic", sans-serif`);
   root.style.setProperty("--law-size", `${s.fontSize}px`);
   root.dataset.theme = s.theme;
-  root.classList.toggle("gray-body", s.grayBody);
+  root.classList.toggle("dim-parens", s.dimParens);
 }
 
 export function initSettings(
@@ -44,25 +44,32 @@ export function initSettings(
   const font = h("select", { class: "select", "aria-label": "表示フォント" }, FONTS.map((f) => h("option", { value: f.value }, f.label)));
   const size = h("select", { class: "select", "aria-label": "文字サイズ" }, SIZES.map((n) => h("option", { value: String(n) }, `${n}px`)));
   const themeRadios = THEMES.map((t) => ({ t, input: h("input", { type: "radio", name: "theme", value: t.value }) }));
-  const gray = h("input", { type: "checkbox" });
+  const dimParens = h("input", { type: "checkbox" });
   const arabic = h("input", { type: "checkbox" });
   const preview = h(
     "div",
     { class: "settings-preview law-body" },
     h("div", { class: "article-caption" }, "（目的）"),
-    h("div", { class: "p-line" }, h("span", { class: "article-title" }, "第一条"), "　この法律は、表示の見本です。"),
+    h(
+      "div",
+      { class: "p-line" },
+      h("span", { class: "article-title" }, "第一条"),
+      "　この法律は、表示の見本",
+      h("span", { class: "paren" }, "（設定画面に表示するものをいう。以下同じ。）"),
+      "を示すものとする。",
+    ),
   );
 
   const update = () => {
     data.settings.fontFamily = font.value;
     data.settings.fontSize = Number(size.value);
     data.settings.theme = (themeRadios.find((r) => r.input.checked)?.t.value ?? "light") as Theme;
-    data.settings.grayBody = gray.checked;
+    data.settings.dimParens = dimParens.checked;
     data.settings.arabicNumbers = arabic.checked;
     preview.querySelector(".article-title")!.textContent = arabic.checked ? "第1条" : "第一条";
     changed("settings");
   };
-  for (const el of [font, size, gray, arabic, ...themeRadios.map((r) => r.input)]) el.addEventListener("change", update);
+  for (const el of [font, size, dimParens, arabic, ...themeRadios.map((r) => r.input)]) el.addEventListener("change", update);
 
   // ---- 法令データ ----
   const statusBox = h("div", { class: "data-status" });
@@ -177,7 +184,7 @@ export function initSettings(
         row("表示フォント", font),
         row("文字サイズ", size),
         h("fieldset", { class: "settings-row" }, h("legend", { class: "settings-label" }, "背景色"), h("div", { class: "radio-row" }, themeRadios.map((r) => h("label", { class: "check" }, r.input, r.t.label)))),
-        h("label", { class: "check settings-check" }, gray, "本文（見出しを除く）をグレーで表示する"),
+        h("label", { class: "check settings-check" }, dimParens, "本文中のカッコ書き（（…）の部分）を薄く表示して読みやすくする"),
         h("label", { class: "check settings-check" }, arabic, "条番号の漢数字を算用数字で表示する（例：第三十二条 → 第32条）"),
         h("div", { class: "settings-label" }, "見本"),
         preview,
@@ -212,7 +219,7 @@ export function initSettings(
     if (!font.value) font.value = FONTS[0].value;
     size.value = String(s.fontSize);
     themeRadios.forEach((r) => (r.input.checked = r.t.value === s.theme));
-    gray.checked = s.grayBody;
+    dimParens.checked = s.dimParens;
     arabic.checked = s.arabicNumbers;
     preview.querySelector(".article-title")!.textContent = s.arabicNumbers ? "第1条" : "第一条";
   }
