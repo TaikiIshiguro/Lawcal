@@ -6,3 +6,5 @@ src-tauri/gen/
 data/
 # 元データ（大容量）
 all_xml.zip
+# Claude Code 用の作業ガイド（ローカル専用）
+CLAUDE.md
