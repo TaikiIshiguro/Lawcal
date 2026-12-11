@@ -8,6 +8,7 @@
 // - 条番号には data-o（元の漢数字）と data-a（算用数字）を持たせ、設定で切り替えられるようにする。
 
 import { REF_IN_TEXT, REF_IN_TITLE, refsToArabic, toArabic } from "../lib/kansuji";
+import { markRefs, resolveRefs } from "./refs";
 
 /** アウトライン（目次）の1項目 */
 export interface OutlineNode {
@@ -150,6 +151,7 @@ class Renderer {
         const e = span("sentence");
         this.children(el, e, ctx);
         markParens(e);
+        markRefs(e, ctx.path); // 同じ法令の条・項・号への参照をリンクにする
         markKansuji(e, REF_IN_TEXT); // 本文中の「第七条」などの参照
         return e;
       }
@@ -348,6 +350,7 @@ class Renderer {
       this.children(related, r, ctx);
       head.append(r);
     }
+    markRefs(head, ctx.path); // 「（第三条関係）」の参照をリンクにする
     markKansuji(head, REF_IN_TITLE); // 「（第三条関係）」など
     if (titleEl || related) box.appendChild(head);
     const label = (text(titleEl) || tagLabel(el.tagName)) + (related ? text(related) : "");
@@ -521,6 +524,7 @@ export function renderLaw(xmlText: string, prefix: string): RenderResult {
     }
     outline.push(g.node);
   }
+  resolveRefs(body); // 参照リンクの参照先を決める
   return { body, outline };
 }
 

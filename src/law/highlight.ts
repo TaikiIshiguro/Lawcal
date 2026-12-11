@@ -114,6 +114,8 @@ export class Markers {
       return;
     }
     hideSelectionToolbar();
+    // 参照リンクのクリックは移動に使うので、マーカーの編集画面は開かない
+    if (!document.documentElement.classList.contains("no-ref-links") && (e.target as HTMLElement).closest(".law-ref[data-target]")) return;
     // マーカーの上をクリックしたら編集画面を開く
     const caret = document.caretRangeFromPoint(e.clientX, e.clientY);
     if (!caret) return;

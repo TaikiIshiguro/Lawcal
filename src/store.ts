@@ -18,6 +18,8 @@ export interface Settings {
   arabicNumbers: boolean;
   /** アウトラインの幅（px） */
   outlineWidth: number;
+  /** 本文中の同じ法令の条・項・号への参照（「第七条」「前項」など）をリンクにする */
+  refLinks: boolean;
 }
 
 /** ブックマークのフォルダ */
@@ -92,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dimParens: false,
   arabicNumbers: false,
   outlineWidth: 280,
+  refLinks: true,
 };
 
 const HISTORY_LIMIT = 200;

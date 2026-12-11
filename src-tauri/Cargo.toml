@@ -1,6 +1,6 @@
 [package]
 name = "lawcal"
-version = "1.0.0"
+version = "1.1.0"
 description = "Lawcal オフライン法令検索アプリ"
 authors = ["Taiki Ishiguro"]
 license = "MIT"

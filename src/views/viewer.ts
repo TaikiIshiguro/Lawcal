@@ -314,6 +314,12 @@ export function activeLawTab(): LawTab | null {
 /** キーボードショートカット（表示画面のとき） */
 export function viewerKeydown(e: KeyboardEvent): void {
   const pane = panes[focusedPane] ?? panes[0];
+  // Alt+← で参照リンクの移動前の位置に戻る
+  if (e.altKey && e.key === "ArrowLeft") {
+    e.preventDefault();
+    activeLawTab()?.goBack();
+    return;
+  }
   if (!e.ctrlKey) return;
   const k = e.key.toLowerCase();
   if (k === "w" && pane.active) {

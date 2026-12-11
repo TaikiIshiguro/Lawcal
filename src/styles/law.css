@@ -245,6 +245,63 @@ ruby rt {
   color: var(--text-gray);
 }
 
+/* 参照リンク（同じ法令の「第七条」「前項」など。refs.ts） */
+.law-body .law-ref[data-target] {
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--primary) 40%, transparent);
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+.law-body .law-ref[data-target]:hover {
+  text-decoration-color: currentColor;
+  background: var(--primary-weak);
+}
+.dim-parens .law-body .paren .law-ref[data-target] {
+  color: color-mix(in srgb, var(--primary) 55%, var(--bg));
+}
+/* 設定でリンクを使わないときは普通の文字と同じ見た目にする */
+.no-ref-links .law-body .law-ref[data-target],
+.no-ref-links.dim-parens .law-body .paren .law-ref[data-target] {
+  color: inherit;
+  text-decoration: none;
+  background: none;
+  cursor: auto;
+}
+
+/* 参照リンクで移動した先を少しの間色付けする */
+.law-body .ref-flash {
+  scroll-margin-top: 16px;
+  animation: ref-flash 1.8s ease-out;
+}
+@keyframes ref-flash {
+  0%, 30% { background-color: var(--primary-weak-2); }
+  100% { background-color: transparent; }
+}
+
+/* 参照先の条文のポップアップ（refpreview.ts） */
+.ref-preview {
+  position: fixed;
+  z-index: 150;
+  width: min(36em, 90vw);
+  max-height: 45vh;
+  overflow: auto;
+  padding: 10px 16px;
+  font-size: calc(var(--law-size) * 0.92);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.ref-preview .article {
+  margin: 0;
+  content-visibility: visible;
+}
+.ref-preview-head {
+  font-weight: bold;
+  color: var(--text-sub);
+}
+
 /* メモのアイコン */
 .memo-pin {
   display: inline-grid;

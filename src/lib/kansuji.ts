@@ -23,12 +23,14 @@ export function toArabic(s: string): string {
   return s.replace(/[〇一二三四五六七八九十百千]+/g, (m) => String(kanjiToNumber(m)));
 }
 
-const N = "[〇一二三四五六七八九十百千]+";
+/** 漢数字の並び（正規表現の部品） */
+export const N = "[〇一二三四五六七八九十百千]+";
 /**
  * 枝番号（「第三条の二」の「の二」）の直後に来てよい文字。
  * 「第一条の一部」の「の一」のように、枝番号ではないものを変換しないための条件。
  */
-const BRANCH_NEXT = "(?=[第、。，,かまで及又並にのをはがでとも（）「」『』・―～中各本た前後や\\s]|$)";
+export const BRANCH_NEXT_CHARS = "第、。，,かまで及又並にのをはがでとも（）「」『』・―～中各本た前後や\\s";
+const BRANCH_NEXT = `(?=[${BRANCH_NEXT_CHARS}]|$)`;
 
 /** 「第〇条」「第〇章の二」などの番号付きの見出し・参照を探す正規表現を作る */
 function numberedRef(units: string): RegExp {

@@ -2,7 +2,7 @@
 // ツールバー・アウトライン・本文・マーカー一覧・本文内検索をまとめて管理する。
 
 import { api, errorText, type LawMeta } from "../api";
-import type { OpenOptions } from "../app";
+import { app, type OpenOptions } from "../app";
 import { formatDate, h, icon, modal, toast } from "../lib/dom";
 import { ICONS } from "../lib/icons";
 import {
@@ -20,6 +20,7 @@ import { FindBar } from "./findbar";
 import { Markers, forgetTab } from "./highlight";
 import { refreshOutlineEyes, renderOutline, revealOutline } from "./outline";
 import { GROUPS, applyArabic, renderLaw, type GroupKey } from "./render";
+import { hideRefPreview, scheduleRefPreview } from "./refpreview";
 
 export class LawTab {
   readonly kind = "law";
@@ -40,6 +41,9 @@ export class LawTab {
   private groupMenuBtn: HTMLButtonElement;
   private findbar: FindBar;
   private markers: Markers | null = null;
+  /** 参照リンクで移動する前のスクロール位置（「戻る」用） */
+  private backStack: number[] = [];
+  private backBtn: HTMLButtonElement;
   /** タイトルが決まったときに呼ばれる（タブ名の更新用） */
   onTitle: () => void = () => {};
 
@@ -59,6 +63,8 @@ export class LawTab {
     this.sidePanel.hidden = true;
     this.bodyHost = h("div", { class: "law-body-host" });
     this.scroll = h("div", { class: "law-scroll", tabindex: "-1" }, this.bodyHost);
+    this.backBtn = h("button", { class: "icon-btn", title: "参照リンクで移動する前の位置に戻る（Alt+←）", "aria-label": "戻る", onclick: () => this.goBack() }, icon(ICONS.back));
+    this.backBtn.hidden = true;
 
     const outlineBtn = h("button", { class: "icon-btn", title: "アウトラインの表示／非表示", "aria-label": "アウトラインの表示／非表示", onclick: () => this.el.classList.toggle("outline-collapsed") }, icon(ICONS.outline));
     this.el = h(
@@ -68,6 +74,7 @@ export class LawTab {
         "div",
         { class: "law-toolbar" },
         outlineBtn,
+        this.backBtn,
         this.toolbarTitle,
         h("span", { class: "spacer" }),
         this.versionSelect,
@@ -79,11 +86,15 @@ export class LawTab {
       h("div", { class: "law-main" }, this.outlineHost, outlineSplitter(this.outlineHost), h("div", { class: "law-center" }, this.findbar.el, this.scroll), this.sidePanel),
     );
     this.updateBookmarkButton();
+    this.listenRefs();
   }
 
   /** 法令を読み込んで表示する（versionKey 省略時は現行版） */
   async load(versionKey?: string): Promise<void> {
     this.bodyHost.replaceChildren(h("div", { class: "loading" }, "読み込み中…"));
+    hideRefPreview();
+    this.backStack = [];
+    this.updateBackButton();
     try {
       if (!this.meta) {
         this.meta = await api.getLaw(this.lawId);
@@ -173,16 +184,96 @@ export class LawTab {
   private jump(id: string): void {
     const el = document.getElementById(id);
     if (!el) return;
-    for (let p: HTMLElement | null = el; p && p !== this.body; p = p.parentElement) {
-      if (p.classList.contains("is-hidden")) this.setVisible(p.id, true);
-    }
+    this.reveal(el);
     el.scrollIntoView({ block: "start" });
     if (this.outlineTree) revealOutline(this.outlineTree, id);
   }
 
+  /** 要素を含む区分・条が非表示なら表示する */
+  private reveal(el: HTMLElement): void {
+    for (let p: HTMLElement | null = el; p && p !== this.body; p = p.parentElement) {
+      if (p.classList.contains("is-hidden")) this.setVisible(p.id, true);
+    }
+  }
+
+  /** data-path の位置（条・項・号など）へ移動し、少しの間その部分を色付けする */
   scrollToPath(path: string): void {
     const el = this.body.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`);
-    el?.scrollIntoView({ block: "center" });
+    if (!el) return;
+    this.reveal(el);
+    el.classList.remove("ref-flash");
+    void el.offsetWidth; // アニメーションをやり直すため
+    el.classList.add("ref-flash");
+    setTimeout(() => el.classList.remove("ref-flash"), 1800);
+    el.scrollIntoView({ block: "start" });
+    // 条の高さは表示されるまで仮の値（content-visibility）なので、描画後にもう一度合わせる
+    requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+  }
+
+  // ---------- 参照リンク ----------
+
+  /** マウス位置の参照リンク（設定で無効なら null） */
+  private refAt(e: Event): HTMLElement | null {
+    if (!data.settings.refLinks) return null;
+    return (e.target as HTMLElement).closest<HTMLElement>(".law-ref[data-target]");
+  }
+
+  private listenRefs(): void {
+    const follow = (e: MouseEvent, newTab: boolean) => {
+      const ref = this.refAt(e);
+      if (!ref) return;
+      // 文字を選択した（マーカーを付けようとしている）ときは移動しない
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      e.preventDefault();
+      hideRefPreview();
+      const path = ref.dataset.target!;
+      if (newTab) {
+        app.openLaw(this.lawId, { path, versionKey: this.versionKey });
+        return;
+      }
+      this.backStack.push(this.scroll.scrollTop);
+      this.updateBackButton();
+      this.scrollToPath(path);
+    };
+    // クリックで移動、Ctrl+クリック・中ボタンで新しいタブ
+    this.bodyHost.addEventListener("click", (e) => follow(e, e.ctrlKey));
+    this.bodyHost.addEventListener("auxclick", (e) => {
+      if (e.button === 1) follow(e, true);
+    });
+    this.bodyHost.addEventListener("mousedown", (e) => {
+      if (e.button === 1 && this.refAt(e)) e.preventDefault(); // 中ボタンの自動スクロールを出さない
+    });
+    // マウスの「戻る」ボタン
+    this.el.addEventListener("mouseup", (e) => {
+      if (e.button === 3) {
+        e.preventDefault();
+        this.goBack();
+      }
+    });
+    // マウスを乗せると参照先の条文を小さく表示する
+    this.bodyHost.addEventListener("mouseover", (e) => {
+      const ref = this.refAt(e);
+      if (ref) scheduleRefPreview(ref, () => this.body.querySelector<HTMLElement>(`[data-path="${CSS.escape(ref.dataset.target!)}"]`));
+    });
+    this.bodyHost.addEventListener("mouseout", (e) => {
+      if (this.refAt(e)) scheduleRefPreview(null, () => null);
+    });
+    // スクロールしたら閉じる（リンクから離れた位置に残らないように）
+    this.scroll.addEventListener("scroll", () => hideRefPreview(), { passive: true });
+  }
+
+  /** 参照リンクで移動する前の位置に戻る */
+  goBack(): void {
+    const top = this.backStack.pop();
+    if (top === undefined) return;
+    hideRefPreview();
+    this.scroll.scrollTop = top;
+    this.updateBackButton();
+  }
+
+  private updateBackButton(): void {
+    this.backBtn.hidden = this.backStack.length === 0;
   }
 
   /** 区分・条などの表示／非表示 */
@@ -285,6 +376,7 @@ export class LawTab {
   }
 
   dispose(): void {
+    hideRefPreview();
     forgetTab(this.id);
   }
 }

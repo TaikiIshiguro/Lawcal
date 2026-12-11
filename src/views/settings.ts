@@ -22,6 +22,7 @@ export function applySettings(): void {
   root.style.setProperty("--law-size", `${s.fontSize}px`);
   root.dataset.theme = s.theme;
   root.classList.toggle("dim-parens", s.dimParens);
+  root.classList.toggle("no-ref-links", !s.refLinks);
   root.style.setProperty("--outline-width", `${s.outlineWidth}px`);
 }
 
@@ -53,6 +54,7 @@ export function initSettings(
   const themeRadios = THEMES.map((t) => ({ t, input: h("input", { type: "radio", name: "theme", value: t.value }) }));
   const dimParens = h("input", { type: "checkbox" });
   const arabic = h("input", { type: "checkbox" });
+  const refLinks = h("input", { type: "checkbox" });
   const preview = h(
     "div",
     { class: "settings-preview law-body" },
@@ -73,10 +75,11 @@ export function initSettings(
     data.settings.theme = (themeRadios.find((r) => r.input.checked)?.t.value ?? "light") as Theme;
     data.settings.dimParens = dimParens.checked;
     data.settings.arabicNumbers = arabic.checked;
+    data.settings.refLinks = refLinks.checked;
     preview.querySelector(".article-title")!.textContent = arabic.checked ? "第1条" : "第一条";
     changed("settings");
   };
-  for (const el of [font, size, dimParens, arabic, ...themeRadios.map((r) => r.input)]) el.addEventListener("change", update);
+  for (const el of [font, size, dimParens, arabic, refLinks, ...themeRadios.map((r) => r.input)]) el.addEventListener("change", update);
 
   // ---- 法令データ ----
   const statusBox = h("div", { class: "data-status" });
@@ -193,6 +196,7 @@ export function initSettings(
         h("fieldset", { class: "settings-row" }, h("legend", { class: "settings-label" }, "背景色"), h("div", { class: "radio-row" }, themeRadios.map((r) => h("label", { class: "check" }, r.input, r.t.label)))),
         h("label", { class: "check settings-check" }, dimParens, "本文中のカッコ書き（（…）の部分）を薄く表示して読みやすくする"),
         h("label", { class: "check settings-check" }, arabic, "条番号・編章節などの番号と、本文中の「第〇条」などを算用数字で表示する（例：第三十二条 → 第32条、第一章 → 第1章）"),
+        h("label", { class: "check settings-check" }, refLinks, "本文中の同じ法令の条・項・号の参照（「第七条第二項」「前条」「前項」など）をリンクにする（クリックで移動、Ctrl+クリックで新しいタブ、Alt+←で戻る）"),
         h("div", { class: "settings-label" }, "見本"),
         preview,
       ),
@@ -214,7 +218,7 @@ export function initSettings(
       ),
       section(
         "このアプリについて",
-        h("p", {}, "Lawcal オフライン法令検索　バージョン 1.0.0"),
+        h("p", {}, "Lawcal オフライン法令検索　バージョン 1.1.0"),
         h("p", { class: "muted small" }, "すべての機能はオフラインで動作し、外部へのデータ送信は一切行いません。法令データの出典：e-Gov法令検索（デジタル庁）。本アプリの表示内容の正確性は保証されません。"),
       ),
     ),
@@ -227,6 +231,7 @@ export function initSettings(
     themeRadios.forEach((r) => (r.input.checked = r.t.value === s.theme));
     dimParens.checked = s.dimParens;
     arabic.checked = s.arabicNumbers;
+    refLinks.checked = s.refLinks;
     preview.querySelector(".article-title")!.textContent = s.arabicNumbers ? "第1条" : "第一条";
   }
   render();

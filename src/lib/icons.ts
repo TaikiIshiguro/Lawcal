@@ -54,5 +54,6 @@ export const ICONS = {
   external: s("M14 4.5h5.5V10M19.5 4.5L11 13M18 14v5.5H4.5V6H10"),
   download: s("M12 4v11M7.5 10.5L12 15l4.5-4.5M4.5 19.5h15"),
   upload: s("M12 15V4M7.5 8.5L12 4l4.5 4.5M4.5 19.5h15"),
+  back: s("M19.5 12h-15M10.5 6l-6 6l6 6"),
   home: s("M4 11l8-7l8 7M6 9.5v10h12v-10"),
 };
