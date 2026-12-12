@@ -921,6 +921,17 @@ fieldset.settings-row {
   border-radius: var(--radius);
   padding: 12px 16px;
   margin-top: 6px;
+  clear: both; /* 左に浮かせた「見本」ラベルの横に回り込まないようにする */
+}
+
+/* 「このアプリについて」の注釈（箇条書き） */
+.about-notes {
+  margin: 4px 0 0;
+  padding-left: 1.5em;
+}
+
+.about-notes li {
+  margin: 2px 0;
 }
 
 .button-row {

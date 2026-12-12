@@ -5,9 +5,11 @@
 // - 条・項・号などには data-path（XML 上の位置）を付ける。マーカーの位置特定に使う。
 //     例: "MainProvision/Article[3]/Paragraph[2]/Item[1]"
 // - 画面用に追加した文字（附則の改正法令番号など）には data-skip を付け、マーカーの文字数に含めない。
-// - 条番号には data-o（元の漢数字）と data-a（算用数字）を持たせ、設定で切り替えられるようにする。
+// - 条・項・号の番号には data-o（元の表記）と data-a（算用数字）を持たせ、設定で切り替えられるようにする。
+//     号の番号は算用数字のとき「(1)」と半角カッコ書きにし、後ろの全角スペースも半角にする（項と区別するため）。
+// - 項番号のない古い法律では、第2項以下に「②」「③」…を画面用に付ける（e-Gov 法令検索と同じ。data-skip）。
 
-import { REF_IN_TEXT, REF_IN_TITLE, refsToArabic, toArabic } from "../lib/kansuji";
+import { REF_IN_TEXT, REF_IN_TITLE, circledNumber, isKanjiNumber, kanjiToNumber, refsToArabic, toArabic, toHalfWidth } from "../lib/kansuji";
 import { markRefs, resolveRefs } from "./refs";
 
 /** アウトライン（目次）の1項目 */
@@ -295,8 +297,22 @@ class Renderer {
     }
     const line = div("p-line");
     const numEl = child(el, "ParagraphNum");
-    const num = lead ?? (text(numEl) ? span("paragraph-num", text(numEl)) : null);
-    if (num) line.append(num, "　");
+    const numText = text(numEl);
+    if (lead) {
+      line.append(lead, "　");
+    } else if (numText) {
+      // 項番号（全角の「２」）。算用数字表示のときは半角「2」にする
+      line.append(numberSpan("paragraph-num", numText, toHalfWidth(numText)), "　");
+    } else {
+      // 項番号のない古い法律：第2項以下に「②」などを便宜的に付ける（本文の文字としては数えない）
+      const n = Number(el.getAttribute("Num"));
+      if (n >= 2) {
+        const mark = span("paragraph-num", circledNumber(n) + "　");
+        mark.dataset.skip = "";
+        mark.title = "項番号のない法令のため、便宜的に付けた番号です";
+        line.append(mark);
+      }
+    }
     const sentence = child(el, "ParagraphSentence");
     if (sentence) this.sentenceBlock(sentence, line, ctx);
     box.appendChild(line);
@@ -312,7 +328,14 @@ class Renderer {
     const sentenceTag = `${tag}Sentence`;
     const line = div("p-line");
     const titleEl = child(el, titleTag);
-    if (titleEl && text(titleEl)) {
+    const title = text(titleEl);
+    if (tag === "Item" && isKanjiNumber(title)) {
+      // 号の番号（一、二…）。算用数字表示のときは「(1)」とし、続く全角スペースも半角にする
+      const space = span("item-space", "　");
+      space.dataset.o = "　";
+      space.dataset.a = " ";
+      line.append(numberSpan("item-title", title, `(${kanjiToNumber(title)})`), space);
+    } else if (titleEl && title) {
       const t = span("item-title");
       this.children(titleEl, t, ctx);
       line.append(t, "　");
@@ -628,10 +651,9 @@ function markKansuji(root: HTMLElement, re: RegExp): void {
   walk(root);
 }
 
-/** 条番号など、漢数字/算用数字を切り替えられる表示 */
-function numberSpan(cls: string, original: string): HTMLElement {
+/** 条番号など、漢数字/算用数字を切り替えられる表示（arabic を省くと漢数字を算用数字にしたもの） */
+function numberSpan(cls: string, original: string, arabic = toArabic(original)): HTMLElement {
   const e = span(cls, original);
-  const arabic = toArabic(original);
   if (arabic !== original) {
     e.dataset.o = original;
     e.dataset.a = arabic;
@@ -670,7 +692,7 @@ function tagLabel(tag: string): string {
   return "付録";
 }
 
-/** 条番号の表示を漢数字/算用数字に切り替える */
+/** 条・項・号の番号の表示を漢数字/算用数字に切り替える */
 export function applyArabic(root: HTMLElement, arabic: boolean): void {
   for (const e of Array.from(root.querySelectorAll<HTMLElement>("[data-o]"))) {
     e.textContent = arabic ? e.dataset.a! : e.dataset.o!;
