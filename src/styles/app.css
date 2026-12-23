@@ -407,6 +407,7 @@ textarea.input {
 }
 
 .check input {
+  flex: none; /* 文章が折り返すときに、チェックボックスが縮んで大きさがばらつくのを防ぐ */
   width: 18px;
   height: 18px;
   accent-color: var(--primary);
@@ -883,7 +884,7 @@ textarea.input {
 /* ---------- 設定画面 ---------- */
 
 .settings-view {
-  max-width: 900px;
+  max-width: 1200px;
 }
 
 .settings-section {

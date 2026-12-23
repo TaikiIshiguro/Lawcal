@@ -51,7 +51,7 @@
 
 ## はじめかた
 
-1. **インストール** — インストーラー `Lawcal_1.2.0_x64-setup.exe` を実行します。「現在のユーザー」（管理者権限は不要）か「すべてのユーザー」を選べます。
+1. **インストール** — [GitHub の Releases](https://github.com/TaikiIshiguro/Lawcal/releases/latest) から入手したインストーラー `Lawcal_1.2.1_x64-setup.exe` を実行します。「現在のユーザー」（管理者権限は不要）か「すべてのユーザー」を選べます。インストールせずに使えるポータブル版（Zip）も同じページにあります。
 2. **法令データを入手** — e-Gov法令検索の「法令データ一括ダウンロード」から **すべての法令データ（XMLのみ）** の Zip ファイルをダウンロードします（インターネットに接続できる別の端末で入手しても構いません）。
 3. **取り込み** — Lawcal を起動し、**設定 → 法令データの登録** で Zip ファイルを選びます。通常は数十秒以内に完了し、すぐに使えます。
 
@@ -117,7 +117,7 @@ npm run tauri build
 ```
 
 - 実行ファイル：`src-tauri\target\release\lawcal.exe`
-- インストーラー：`src-tauri\target\release\bundle\nsis\Lawcal_1.2.0_x64-setup.exe`
+- インストーラー：`src-tauri\target\release\bundle\nsis\Lawcal_1.2.1_x64-setup.exe`
 
 開発中の起動は `npm run tauri dev` です。Rust の単体テストは `cd src-tauri; cargo test` で実行できます。実データでの取込・検索の確認は、環境変数 `LAWCAL_ZIP` に Zip のパスを指定して `cargo test --release -- --ignored` で実行できます。
 

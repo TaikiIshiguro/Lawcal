@@ -235,7 +235,7 @@ export function initSettings(
       ),
       section(
         "このアプリについて",
-        h("p", {}, "Lawcal オフライン法令検索　バージョン 1.2.0"),
+        h("p", {}, "Lawcal オフライン法令検索　バージョン 1.2.1"),
         h(
           "ul",
           { class: "muted small about-notes" },
